@@ -1,0 +1,18 @@
+{
+    "id": "a65474f4-e76e-456a-bba3-85614c6ad8dd",
+    "jsonrpc": "2.0",
+    "method": "message/stream",
+    "params": {
+        "message": {
+            "kind": "message",
+            "messageId": "6c7913fa0dc44814827765f3dec13099",
+            "parts": [
+                {
+                    "kind": "text",
+                    "text": "how much is 10 USD in INR?"
+                }
+            ],
+            "role": "user"
+        }
+    }
+}

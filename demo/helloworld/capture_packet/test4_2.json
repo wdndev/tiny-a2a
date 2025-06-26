@@ -1,0 +1,15 @@
+{
+    "id": "a65474f4-e76e-456a-bba3-85614c6ad8dd",
+    "jsonrpc": "2.0",
+    "result": {
+        "kind": "message",
+        "messageId": "01fa6cca-259a-4e42-91cb-c1a4e644028e",
+        "parts": [
+            {
+                "kind": "text",
+                "text": "Hello World"
+            }
+        ],
+        "role": "agent"
+    }
+}

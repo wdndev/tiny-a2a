@@ -8,6 +8,10 @@ dependencies = [
     "a2a-sdk>=0.2.9",
     "requests>=2.32.4",
     "uvicorn>=0.34.3",
+    "dotenv>=0.9.9",
+    "httpx>=0.28.1",
+    "pydantic>=2.11.4",
+    "python-dotenv>=1.1.0",
 ]
 
 
