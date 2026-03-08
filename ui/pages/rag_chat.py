@@ -77,42 +77,46 @@ async def on_send_rag_query(e: me.InputEnterEvent):
 async def on_send_rag_button(e: me.ClickEvent):
     """Send RAG query on button click."""
     yield
-    # Trigger same flow via input - we need the input value
     rag_state = me.state(RAGPageState)
-    if rag_state.query:
-        rag_state.loading = True
-        rag_state.error = ""
-        rag_state.answer = ""
+    q = (rag_state.query or "").strip()
+    if not q:
+        rag_state.error = "Please enter a question."
         yield
+        return
+    rag_state.loading = True
+    rag_state.error = ""
+    rag_state.answer = ""
+    yield
 
-        rag_url = os.environ.get("RAG_API_URL", "http://localhost:8000")
-        try:
-            async with httpx.AsyncClient(timeout=60) as client:
-                resp = await client.post(
-                    f"{rag_url}/query",
-                    json={
-                        "query": rag_state.query,
-                        "top_k": 5,
-                        "generate_answer": True,
-                    },
-                )
-                resp.raise_for_status()
-                data = resp.json()
-                rag_state.answer = data.get("answer") or ""
-                rag_state.citations = data.get("citations") or []
-        except httpx.ConnectError:
-            rag_state.error = "Cannot connect to RAG API. Is it running? (uvicorn src.api:app --port 8000)"
-            rag_state.answer = ""
-            rag_state.citations = []
-        except httpx.HTTPStatusError as ex:
-            rag_state.error = f"RAG API error: {ex.response.status_code}"
-            rag_state.answer = ""
-            rag_state.citations = []
-        except Exception as ex:
-            rag_state.error = str(ex)
-            rag_state.answer = ""
-            rag_state.citations = []
-        rag_state.loading = False
+    rag_url = os.environ.get("RAG_API_URL", "http://localhost:8000")
+    try:
+        async with httpx.AsyncClient(timeout=60) as client:
+            resp = await client.post(
+                f"{rag_url}/query",
+                json={"query": q, "top_k": 5, "generate_answer": True},
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            rag_state.answer = data.get("answer") or ""
+            rag_state.citations = data.get("citations") or []
+    except httpx.ConnectError:
+        rag_state.error = (
+            "Cannot connect to RAG API. Start: python -m uvicorn src.api:app --port 8000"
+        )
+        rag_state.answer = ""
+        rag_state.citations = []
+    except httpx.HTTPStatusError as ex:
+        if ex.response.status_code == 404:
+            rag_state.error = "No documents found. Run: python -m scripts.ingest_all --local-only"
+        else:
+            rag_state.error = f"RAG API error {ex.response.status_code}"
+        rag_state.answer = ""
+        rag_state.citations = []
+    except Exception as ex:
+        rag_state.error = str(ex)
+        rag_state.answer = ""
+        rag_state.citations = []
+    rag_state.loading = False
     yield
 
 
