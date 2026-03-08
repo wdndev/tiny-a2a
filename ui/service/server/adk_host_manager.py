@@ -539,7 +539,17 @@ class ADKHostManager(ApplicationManager):
                     Part(root=DataPart(data=part.video_metadata.model_dump()))
                 )
             elif part.thought:
-                parts.append(Part(root=TextPart(text='thought')))
+                # Chain of Thought: display actual reasoning content
+                thought_text = getattr(part, 'text', '') or ''
+                parts.append(
+                    Part(
+                        root=TextPart(
+                            text=f'💭 _Reasoning:_ {thought_text}'
+                            if thought_text
+                            else '💭 _Thinking..._'
+                        )
+                    )
+                )
             elif part.executable_code:
                 parts.append(
                     Part(root=DataPart(data=part.executable_code.model_dump()))
