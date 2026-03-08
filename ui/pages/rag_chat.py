@@ -26,10 +26,12 @@ async def on_send_rag_query(e: me.InputEnterEvent):
     """Send RAG query on Enter."""
     yield
     state = me.state(RAGPageState)
-    if not e.value or not e.value.strip():
+    # Use e.value if present, else state.query (in case event lacks value)
+    q = (e.value or state.query or "").strip()
+    if not q:
         yield
         return
-    state.query = e.value.strip()
+    state.query = q
     state.loading = True
     state.error = ""
     state.answer = ""
@@ -41,7 +43,7 @@ async def on_send_rag_query(e: me.InputEnterEvent):
             resp = await client.post(
                 f"{rag_url}/query",
                 json={
-                    "query": state.query,
+                    "query": q,
                     "top_k": 5,
                     "generate_answer": True,
                 },
@@ -52,10 +54,16 @@ async def on_send_rag_query(e: me.InputEnterEvent):
             state.citations = data.get("citations") or []
     except httpx.ConnectError:
         state.error = f"Cannot connect to RAG API at {rag_url}. Is it running? (cd kubernetes_rag && uvicorn src.api:app --port 8000)"
+        state.answer = ""
+        state.citations = []
     except httpx.HTTPStatusError as ex:
         state.error = f"RAG API error: {ex.response.status_code} - {(ex.response.text or '')[:200]}"
+        state.answer = ""
+        state.citations = []
     except Exception as ex:
         state.error = str(ex)
+        state.answer = ""
+        state.citations = []
     state.loading = False
     yield
 
@@ -88,11 +96,16 @@ async def on_send_rag_button(e: me.ClickEvent):
                 rag_state.citations = data.get("citations") or []
         except httpx.ConnectError:
             rag_state.error = "Cannot connect to RAG API. Is it running? (uvicorn src.api:app --port 8000)"
+            rag_state.answer = ""
+            rag_state.citations = []
         except httpx.HTTPStatusError as ex:
             rag_state.error = f"RAG API error: {ex.response.status_code}"
+            rag_state.answer = ""
+            rag_state.citations = []
         except Exception as ex:
             rag_state.error = str(ex)
             rag_state.answer = ""
+            rag_state.citations = []
         rag_state.loading = False
     yield
 
