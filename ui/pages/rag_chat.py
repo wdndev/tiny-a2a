@@ -1,7 +1,9 @@
 """RAG Chat page - query DevOps/Kubernetes RAG backend."""
 
 import dataclasses
+import os
 
+import httpx
 import mesop as me
 
 from components.header import header
@@ -33,9 +35,6 @@ async def on_send_rag_query(e: me.InputEnterEvent):
     state.answer = ""
     yield
 
-    import os
-    import httpx
-
     rag_url = os.environ.get("RAG_API_URL", "http://localhost:8000")
     try:
         async with httpx.AsyncClient(timeout=60) as client:
@@ -49,8 +48,13 @@ async def on_send_rag_query(e: me.InputEnterEvent):
             )
             resp.raise_for_status()
             data = resp.json()
+<<<<<<< Updated upstream
             state.answer = data.get("answer") or ""
             state.citations = data.get("citations") or []
+=======
+            state.answer = data.get("answer", "")
+            state.citations = data.get("citations", [])
+>>>>>>> Stashed changes
     except httpx.ConnectError:
         state.error = f"Cannot connect to RAG API at {rag_url}. Is it running? (cd kubernetes_rag && uvicorn src.api:app --port 8000)"
     except httpx.HTTPStatusError as ex:
@@ -72,9 +76,6 @@ async def on_send_rag_button(e: me.ClickEvent):
         rag_state.answer = ""
         yield
 
-        import os
-        import httpx
-
         rag_url = os.environ.get("RAG_API_URL", "http://localhost:8000")
         try:
             async with httpx.AsyncClient(timeout=60) as client:
@@ -88,8 +89,13 @@ async def on_send_rag_button(e: me.ClickEvent):
                 )
                 resp.raise_for_status()
                 data = resp.json()
+<<<<<<< Updated upstream
                 rag_state.answer = data.get("answer") or ""
                 rag_state.citations = data.get("citations") or []
+=======
+                rag_state.answer = data.get("answer", "")
+                rag_state.citations = data.get("citations", [])
+>>>>>>> Stashed changes
         except httpx.ConnectError:
             rag_state.error = "Cannot connect to RAG API. Is it running? (uvicorn src.api:app --port 8000)"
         except httpx.HTTPStatusError as ex:
@@ -102,9 +108,27 @@ async def on_send_rag_button(e: me.ClickEvent):
 
 
 def on_blur_query(e: me.InputBlurEvent):
-    """Capture query input."""
+    """Capture query input on blur."""
     state = me.state(RAGPageState)
     state.query = e.value or ""
+
+
+def on_input_query(e: me.InputEvent):
+    """Capture query as user types (so Send works without blur)."""
+    state = me.state(RAGPageState)
+    state.query = e.value or ""
+
+
+def _citation_source(c) -> str:
+    """Extract display string from citation (API returns CitationResponse or dict)."""
+    if isinstance(c, dict):
+        meta = c.get("metadata") or {}
+        src = c.get("source") or c.get("filename") or meta.get("source", "—")
+    else:
+        src = getattr(c, "source", None) or getattr(c, "filename", "—")
+    if isinstance(src, str) and len(src) > 80:
+        src = src.split("/")[-1] if "/" in src else src[:80] + "..."
+    return src or "—"
 
 
 def rag_chat_page(app_state: AppState):
@@ -134,7 +158,9 @@ def rag_chat_page(app_state: AppState):
             ):
                 me.input(
                     label="Your question",
+                    value=state.query,
                     on_blur=on_blur_query,
+                    on_input=on_input_query,
                     on_enter=on_send_rag_query,
                     style=me.Style(flex=1),
                 )
@@ -184,5 +210,4 @@ def rag_chat_page(app_state: AppState):
                             style=me.Style(font_weight="bold", margin=me.Margin(bottom=8)),
                         )
                         for i, c in enumerate(state.citations[:5], 1):
-                            src = c.get("source", c.get("metadata", {}).get("source", "—"))
-                            me.text(f"  {i}. {src}")
+                            me.text(f"  {i}. {_citation_source(c)}")
