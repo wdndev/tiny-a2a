@@ -24,9 +24,21 @@ from service.types import (
     SendMessageResponse,
 )
 
-from .adk_host_manager import ADKHostManager, get_message_id
 from .application_manager import ApplicationManager
 from .in_memory_manager import InMemoryFakeAgentManager
+
+
+def get_message_id(m: Message | None) -> str | None:
+    """Extract message ID from metadata (used by cache_content)."""
+    if not m or not m.metadata or 'message_id' not in m.metadata:
+        return None
+    return m.metadata['message_id']
+
+
+def _get_adk_host_manager():
+    """Lazy import to avoid requiring a2a-samples hosts module."""
+    from .adk_host_manager import ADKHostManager
+    return ADKHostManager
 
 
 class ConversationServer:
@@ -47,11 +59,24 @@ class ConversationServer:
         )
 
         if agent_manager.upper() == 'ADK':
-            self.manager = ADKHostManager(
-                http_client,
-                api_key=api_key,
-                uses_vertex_ai=uses_vertex_ai,
-            )
+            try:
+                ADKHostManager = _get_adk_host_manager()
+                self.manager = ADKHostManager(
+                    http_client,
+                    api_key=api_key,
+                    uses_vertex_ai=uses_vertex_ai,
+                )
+            except ModuleNotFoundError as e:
+                if 'hosts' in str(e):
+                    import warnings
+                    warnings.warn(
+                        "ADK host requires a2a-samples (hosts module). "
+                        "Falling back to InMemoryFakeAgentManager. "
+                        "Clone a2a-samples and add path dependency to enable ADK."
+                    )
+                    self.manager = InMemoryFakeAgentManager()
+                else:
+                    raise
         else:
             self.manager = InMemoryFakeAgentManager()
         self._file_cache = {}  # dict[str, FilePart] maps file id to message data

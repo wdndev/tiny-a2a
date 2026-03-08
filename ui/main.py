@@ -12,13 +12,15 @@ import mesop as me
 
 from components.api_key_dialog import api_key_dialog
 from components.page_scaffold import page_scaffold
-from dotenv import load_dotenv
+from dotenv import load_dotenv  # from python-dotenv package
 from fastapi import FastAPI
 from fastapi.middleware.wsgi import WSGIMiddleware
 from pages.agent_list import agent_list_page
 from pages.conversation import conversation_page
 from pages.event_list import event_list_page
 from pages.home import home_page_content
+from pages.mcp_chat import mcp_chat_page
+from pages.rag_chat import rag_chat_page
 from pages.settings import settings_page_content
 from pages.task_list import task_list_page
 from service.server.server import ConversationServer
@@ -135,6 +137,30 @@ def task_page():
     """Task List Page."""
     api_key_dialog()
     task_list_page(me.state(AppState))
+
+
+@me.page(
+    path='/rag',
+    title='RAG Chat',
+    on_load=on_load,
+    security_policy=security_policy,
+)
+def rag_page():
+    """RAG Chat Page - DevOps/Kubernetes Q&A."""
+    api_key_dialog()
+    rag_chat_page(me.state(AppState))
+
+
+@me.page(
+    path='/mcp',
+    title='MCP Chat',
+    on_load=on_load,
+    security_policy=security_policy,
+)
+def mcp_page():
+    """MCP Chat Page - interact with MCP tools."""
+    api_key_dialog()
+    mcp_chat_page(me.state(AppState))
 
 
 class HTTPXClientWrapper:
