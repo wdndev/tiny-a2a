@@ -114,6 +114,14 @@ def on_input_query(e: me.InputEvent):
     state.query = e.value or ""
 
 
+async def on_refresh_tools(e: me.ClickEvent):
+    """Refresh the list of available MCP tools."""
+    yield
+    state = me.state(MCPPageState)
+    await _fetch_tools(state)
+    yield
+
+
 # ---------------------------------------------------------------------------
 # Page renderer
 # ---------------------------------------------------------------------------
@@ -253,10 +261,25 @@ def mcp_chat_page(app_state: AppState):
                     border_radius=8,
                 ),
             ):
-                me.text(
-                    "Available MCP Tools",
-                    style=me.Style(font_weight="bold", margin=me.Margin(bottom=8)),
-                )
+                with me.box(
+                    style=me.Style(
+                        display="flex",
+                        flex_direction="row",
+                        align_items="center",
+                        gap=8,
+                        margin=me.Margin(bottom=8),
+                    ),
+                ):
+                    me.text(
+                        "Available MCP Tools",
+                        style=me.Style(font_weight="bold"),
+                    )
+                    with me.content_button(
+                        type="flat",
+                        on_click=on_refresh_tools,
+                    ):
+                        me.icon("refresh")
+                        me.text("Refresh")
                 if state.tools:
                     for t in state.tools:
                         name = t.get("name", "?") if isinstance(t, dict) else "?"
