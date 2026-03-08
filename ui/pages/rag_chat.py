@@ -49,11 +49,14 @@ async def on_send_rag_query(e: me.InputEnterEvent):
             )
             resp.raise_for_status()
             data = resp.json()
-            state.answer = data.get("answer", "")
-            state.citations = data.get("citations", [])
+            state.answer = data.get("answer") or ""
+            state.citations = data.get("citations") or []
+    except httpx.ConnectError:
+        state.error = f"Cannot connect to RAG API at {rag_url}. Is it running? (cd kubernetes_rag && uvicorn src.api:app --port 8000)"
+    except httpx.HTTPStatusError as ex:
+        state.error = f"RAG API error: {ex.response.status_code} - {(ex.response.text or '')[:200]}"
     except Exception as ex:
         state.error = str(ex)
-        state.answer = ""
     state.loading = False
     yield
 
@@ -85,8 +88,12 @@ async def on_send_rag_button(e: me.ClickEvent):
                 )
                 resp.raise_for_status()
                 data = resp.json()
-                rag_state.answer = data.get("answer", "")
-                rag_state.citations = data.get("citations", [])
+                rag_state.answer = data.get("answer") or ""
+                rag_state.citations = data.get("citations") or []
+        except httpx.ConnectError:
+            rag_state.error = "Cannot connect to RAG API. Is it running? (uvicorn src.api:app --port 8000)"
+        except httpx.HTTPStatusError as ex:
+            rag_state.error = f"RAG API error: {ex.response.status_code}"
         except Exception as ex:
             rag_state.error = str(ex)
             rag_state.answer = ""
