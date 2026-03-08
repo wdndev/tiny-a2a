@@ -53,11 +53,17 @@ async def on_send_rag_query(e: me.InputEnterEvent):
             state.answer = data.get("answer") or ""
             state.citations = data.get("citations") or []
     except httpx.ConnectError:
-        state.error = f"Cannot connect to RAG API at {rag_url}. Is it running? (cd kubernetes_rag && uvicorn src.api:app --port 8000)"
+        state.error = (
+            f"Cannot connect to RAG API at {rag_url}. "
+            "Start: cd kubernetes_rag && python -m uvicorn src.api:app --port 8000"
+        )
         state.answer = ""
         state.citations = []
     except httpx.HTTPStatusError as ex:
-        state.error = f"RAG API error: {ex.response.status_code} - {(ex.response.text or '')[:200]}"
+        if ex.response.status_code == 404:
+            state.error = "No documents found. Run: cd kubernetes_rag && python -m scripts.ingest_all --local-only"
+        else:
+            state.error = f"RAG API error {ex.response.status_code}: {(ex.response.text or '')[:150]}"
         state.answer = ""
         state.citations = []
     except Exception as ex:
@@ -211,7 +217,7 @@ def rag_chat_page(app_state: AppState):
                     ),
                 ):
                     me.text("Answer:", style=me.Style(font_weight="bold"))
-                    me.markdown(state.answer)
+                    me.markdown(state.answer or "")
 
                 if state.citations:
                     with me.box(

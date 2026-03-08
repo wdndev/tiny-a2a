@@ -12,7 +12,7 @@ import mesop as me
 
 from components.api_key_dialog import api_key_dialog
 from components.page_scaffold import page_scaffold
-from python_dotenv import load_dotenv
+from dotenv import load_dotenv  # from python-dotenv package
 from fastapi import FastAPI
 from fastapi.middleware.wsgi import WSGIMiddleware
 from pages.agent_list import agent_list_page
