@@ -14,6 +14,7 @@ page_json = [
     {'display': 'Agents', 'icon': 'smart_toy', 'route': '/agents'},
     {'display': 'Event List', 'icon': 'list', 'route': '/event_list'},
     {'display': 'Task List', 'icon': 'task', 'route': '/task_list'},
+    {'display': 'RAG Chat', 'icon': 'psychology', 'route': '/rag'},
     {'display': 'Settings', 'icon': 'settings', 'route': '/settings'},
 ]
 

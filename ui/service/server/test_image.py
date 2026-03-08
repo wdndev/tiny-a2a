@@ -29,5 +29,4 @@ test_image = Message(
 
 
 def make_test_image(contextId: str) -> Message:
-    test_image.contextId = contextId
-    return test_image
+    return test_image.model_copy(update={'contextId': contextId})

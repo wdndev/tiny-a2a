@@ -19,6 +19,7 @@ from pages.agent_list import agent_list_page
 from pages.conversation import conversation_page
 from pages.event_list import event_list_page
 from pages.home import home_page_content
+from pages.rag_chat import rag_chat_page
 from pages.settings import settings_page_content
 from pages.task_list import task_list_page
 from service.server.server import ConversationServer
@@ -135,6 +136,17 @@ def task_page():
     """Task List Page."""
     api_key_dialog()
     task_list_page(me.state(AppState))
+
+
+@me.page(
+    path='/rag',
+    title='RAG Chat',
+    on_load=on_load,
+    security_policy=security_policy,
+)
+def rag_page():
+    """RAG Chat Page - DevOps/Kubernetes Q&A."""
+    rag_chat_page(me.state(AppState))
 
 
 class HTTPXClientWrapper:

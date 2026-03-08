@@ -1,0 +1,181 @@
+"""RAG Chat page - query DevOps/Kubernetes RAG backend."""
+
+import dataclasses
+
+import mesop as me
+
+from components.header import header
+from components.page_scaffold import page_frame, page_scaffold
+from state.state import AppState
+
+
+@me.stateclass
+class RAGPageState:
+    """RAG page state."""
+
+    query: str = ""
+    answer: str = ""
+    loading: bool = False
+    error: str = ""
+    citations: list = dataclasses.field(default_factory=list)
+
+
+async def on_send_rag_query(e: me.InputEnterEvent):
+    """Send RAG query on Enter."""
+    yield
+    state = me.state(RAGPageState)
+    if not e.value or not e.value.strip():
+        yield
+        return
+    state.query = e.value.strip()
+    state.loading = True
+    state.error = ""
+    state.answer = ""
+    yield
+
+    import os
+    import httpx
+
+    rag_url = os.environ.get("RAG_API_URL", "http://localhost:8000")
+    try:
+        async with httpx.AsyncClient(timeout=60) as client:
+            resp = await client.post(
+                f"{rag_url}/query",
+                json={
+                    "query": state.query,
+                    "top_k": 5,
+                    "generate_answer": True,
+                },
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            state.answer = data.get("answer", "")
+            state.citations = data.get("citations", [])
+    except Exception as ex:
+        state.error = str(ex)
+        state.answer = ""
+    state.loading = False
+    yield
+
+
+async def on_send_rag_button(e: me.ClickEvent):
+    """Send RAG query on button click."""
+    yield
+    # Trigger same flow via input - we need the input value
+    rag_state = me.state(RAGPageState)
+    if rag_state.query:
+        rag_state.loading = True
+        rag_state.error = ""
+        rag_state.answer = ""
+        yield
+
+        import os
+        import httpx
+
+        rag_url = os.environ.get("RAG_API_URL", "http://localhost:8000")
+        try:
+            async with httpx.AsyncClient(timeout=60) as client:
+                resp = await client.post(
+                    f"{rag_url}/query",
+                    json={
+                        "query": rag_state.query,
+                        "top_k": 5,
+                        "generate_answer": True,
+                    },
+                )
+                resp.raise_for_status()
+                data = resp.json()
+                rag_state.answer = data.get("answer", "")
+                rag_state.citations = data.get("citations", [])
+        except Exception as ex:
+            rag_state.error = str(ex)
+            rag_state.answer = ""
+        rag_state.loading = False
+    yield
+
+
+def on_blur_query(e: me.InputBlurEvent):
+    """Capture query input."""
+    state = me.state(RAGPageState)
+    state.query = e.value or ""
+
+
+def rag_chat_page(app_state: AppState):
+    """RAG Chat page - DevOps/Kubernetes Q&A."""
+    state = me.state(RAGPageState)
+    with page_scaffold():
+        with page_frame():
+            with header("DevOps / Kubernetes RAG", "psychology"):
+                pass
+
+            me.text(
+                "Ask DevOps, CI/CD, Jenkins, Kubernetes, or infrastructure questions. "
+                "Answers are grounded in the RAG knowledge base.",
+                style=me.Style(
+                    margin=me.Margin(bottom=16),
+                    color=me.theme_var("on-surface-variant"),
+                ),
+            )
+
+            with me.box(
+                style=me.Style(
+                    display="flex",
+                    flex_direction="row",
+                    gap=8,
+                    margin=me.Margin(bottom=16),
+                ),
+            ):
+                me.input(
+                    label="Your question",
+                    on_blur=on_blur_query,
+                    on_enter=on_send_rag_query,
+                    style=me.Style(flex=1),
+                )
+                with me.content_button(
+                    type="flat",
+                    on_click=on_send_rag_button,
+                ):
+                    me.icon("send")
+                    me.text("Send")
+
+            if state.loading:
+                with me.box(style=me.Style(margin=me.Margin(top=16))):
+                    me.text("Searching and generating answer...")
+
+            if state.error:
+                with me.box(
+                    style=me.Style(
+                        margin=me.Margin(top=16),
+                        padding=me.Padding(12),
+                        background="#ffebee",
+                        border_radius=8,
+                    ),
+                ):
+                    me.text(f"Error: {state.error}")
+
+            if state.answer:
+                with me.box(
+                    style=me.Style(
+                        margin=me.Margin(top=16),
+                        padding=me.Padding(16),
+                        background=me.theme_var("surface-container"),
+                        border_radius=8,
+                    ),
+                ):
+                    me.text("Answer:", style=me.Style(font_weight="bold"))
+                    me.markdown(state.answer)
+
+                if state.citations:
+                    with me.box(
+                        style=me.Style(
+                            margin=me.Margin(top=12),
+                            padding=me.Padding(12),
+                        ),
+                    ):
+                        me.text(
+                            "Sources:",
+                            style=me.Style(font_weight="bold", margin=me.Margin(bottom=8)),
+                        )
+                        for i, c in enumerate(state.citations[:5], 1):
+                            src = c.get("source", c.get("metadata", {}).get("source", "—"))
+                            me.text(f"  {i}. {src}")
