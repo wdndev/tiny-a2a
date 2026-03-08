@@ -48,13 +48,8 @@ async def on_send_rag_query(e: me.InputEnterEvent):
             )
             resp.raise_for_status()
             data = resp.json()
-<<<<<<< Updated upstream
             state.answer = data.get("answer") or ""
             state.citations = data.get("citations") or []
-=======
-            state.answer = data.get("answer", "")
-            state.citations = data.get("citations", [])
->>>>>>> Stashed changes
     except httpx.ConnectError:
         state.error = f"Cannot connect to RAG API at {rag_url}. Is it running? (cd kubernetes_rag && uvicorn src.api:app --port 8000)"
     except httpx.HTTPStatusError as ex:
@@ -89,13 +84,8 @@ async def on_send_rag_button(e: me.ClickEvent):
                 )
                 resp.raise_for_status()
                 data = resp.json()
-<<<<<<< Updated upstream
                 rag_state.answer = data.get("answer") or ""
                 rag_state.citations = data.get("citations") or []
-=======
-                rag_state.answer = data.get("answer", "")
-                rag_state.citations = data.get("citations", [])
->>>>>>> Stashed changes
         except httpx.ConnectError:
             rag_state.error = "Cannot connect to RAG API. Is it running? (uvicorn src.api:app --port 8000)"
         except httpx.HTTPStatusError as ex:
@@ -209,5 +199,5 @@ def rag_chat_page(app_state: AppState):
                             "Sources:",
                             style=me.Style(font_weight="bold", margin=me.Margin(bottom=8)),
                         )
-                        for i, c in enumerate(state.citations[:5], 1):
+                        for i, c in enumerate((state.citations or [])[:5], 1):
                             me.text(f"  {i}. {_citation_source(c)}")
