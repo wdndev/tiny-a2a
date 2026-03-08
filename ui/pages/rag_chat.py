@@ -109,6 +109,10 @@ def on_input_query(e: me.InputEvent):
     state.query = e.value or ""
 
 
+def _get_rag_url() -> str:
+    return os.environ.get("RAG_API_URL", "http://localhost:8000")
+
+
 def _citation_source(c) -> str:
     """Extract display string from citation (API returns CitationResponse or dict)."""
     if isinstance(c, dict):
@@ -133,8 +137,16 @@ def rag_chat_page(app_state: AppState):
                 "Ask DevOps, CI/CD, Jenkins, Kubernetes, or infrastructure questions. "
                 "Answers are grounded in the RAG knowledge base.",
                 style=me.Style(
-                    margin=me.Margin(bottom=16),
+                    margin=me.Margin(bottom=8),
                     color=me.theme_var("on-surface-variant"),
+                ),
+            )
+            me.text(
+                f"Backend: {_get_rag_url()}",
+                style=me.Style(
+                    margin=me.Margin(bottom=16),
+                    font_size=12,
+                    color=me.theme_var("outline"),
                 ),
             )
 

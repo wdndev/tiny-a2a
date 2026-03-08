@@ -37,7 +37,31 @@ uv run python main.py
 | `/conversation` | Conversation view |
 | `/event_list` | Event list |
 | `/task_list` | Task list |
+| `/rag` | RAG Chat — DevOps/Kubernetes Q&A (requires RAG API) |
 | `/settings` | Settings |
+
+### 4. RAG Chat (DevOps/Kubernetes Q&A)
+
+The RAG Chat page queries a Kubernetes RAG backend. To use it:
+
+1. **Start the RAG API** (port 8000):
+
+```bash
+cd /path/to/RAG/kubernetes_rag
+python -m uvicorn src.api:app --host 0.0.0.0 --port 8000
+```
+
+2. **Start the tiny-a2a UI** (port 12000):
+
+```bash
+cd ui
+uv sync
+uv run python main.py
+```
+
+3. **Open** `http://localhost:12000/rag`
+
+- Set `RAG_API_URL` env var to override the default `http://localhost:8000`
 
 ## Structure
 
