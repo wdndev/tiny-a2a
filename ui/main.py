@@ -146,6 +146,7 @@ def task_page():
 )
 def rag_page():
     """RAG Chat Page - DevOps/Kubernetes Q&A."""
+    api_key_dialog()
     rag_chat_page(me.state(AppState))
 
 
